@@ -1,3 +1,9 @@
+# v1.0.2
+
+## Changes
+
+* Update dependencies
+
 # v0.6.2
 
 ## Features
