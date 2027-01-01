@@ -33,6 +33,29 @@ pub struct A1 {
 }
 
 impl A1 {
+    /// Inclusive column count, or None for whole rows, disjoint parts or overflow.
+    pub fn width(&self) -> Option<usize> {
+        self.reference.width()
+    }
+
+    /// Inclusive row count, or None for whole columns, disjoint parts or overflow.
+    pub fn height(&self) -> Option<usize> {
+        self.reference.height()
+    }
+
+    /// Count cells without iterating, counting overlaps once per occurrence.
+    /// Returns None for unbounded references or overflow.
+    ///
+    /// ```
+    /// let range = a1::new("Sheet1!C5:A1").unwrap();
+    /// assert_eq!(range.width(), Some(3));
+    /// assert_eq!(range.height(), Some(5));
+    /// assert_eq!(range.cell_count(), Some(15));
+    /// ```
+    pub fn cell_count(&self) -> Option<usize> {
+        self.reference.cell_count()
+    }
+
     /// Is `other` completely contained within `self`?  They also must be in the same sheet
     /// (meaning `self.sheet_name` == `other.sheet_name`).
     pub fn contains(&self, other: &Self) -> bool {

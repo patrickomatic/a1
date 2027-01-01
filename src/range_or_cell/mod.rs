@@ -58,6 +58,37 @@ pub enum RangeOrCell {
 }
 
 impl RangeOrCell {
+    /// Inclusive column count, or None for whole rows, multiple parts or overflow.
+    pub fn width(&self) -> Option<usize> {
+        match self {
+            Self::Cell(_) => Some(1),
+            Self::Range { from, to } => from.column.x.abs_diff(to.column.x).checked_add(1),
+            Self::ColumnRange { from, to } => from.x.abs_diff(to.x).checked_add(1),
+            Self::RowRange { .. } | Self::NonContiguous(_) => None,
+        }
+    }
+
+    /// Inclusive row count, or None for whole columns, multiple parts or overflow.
+    pub fn height(&self) -> Option<usize> {
+        match self {
+            Self::Cell(_) => Some(1),
+            Self::Range { from, to } => from.row.y.abs_diff(to.row.y).checked_add(1),
+            Self::RowRange { from, to } => from.y.abs_diff(to.y).checked_add(1),
+            Self::ColumnRange { .. } | Self::NonContiguous(_) => None,
+        }
+    }
+
+    /// Sum the cells in each part, including repeated cells.
+    /// Returns None if any part is unbounded or the count overflows.
+    pub fn cell_count(&self) -> Option<usize> {
+        match self {
+            Self::NonContiguous(parts) => parts
+                .iter()
+                .try_fold(0usize, |sum, part| sum.checked_add(part.cell_count()?)),
+            _ => self.width()?.checked_mul(self.height()?),
+        }
+    }
+
     /// Create a `RangeOrCell::ColumnRange` at the given `x` index
     pub fn column<C: Into<Column>>(x: C) -> Self {
         // Column -> RangeOrCell::ColumnRange
