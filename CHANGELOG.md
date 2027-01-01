@@ -1,3 +1,9 @@
+# v1.0.3
+
+## Changes
+
+* Refresh locked dependencies, including `serde` 1.0.230 and `rkyv` 0.8.18.
+
 # v1.0.2
 
 ## Changes
