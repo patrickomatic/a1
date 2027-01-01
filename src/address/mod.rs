@@ -33,16 +33,7 @@ impl Address {
     /// Given that `a` and `b` form a finite range, is `self` within it? i.e. is_between `a` and
     /// `b`.
     pub fn is_between(&self, a: &Self, b: &Self) -> bool {
-        let a_dist = a.origin_distance();
-        let b_dist = b.origin_distance();
-
-        let top_left = if a_dist < b_dist { a } else { b };
-        let bottom_right = if a_dist < b_dist { b } else { a };
-
-        self.column >= top_left.column
-            && self.row >= top_left.row
-            && self.column <= bottom_right.column
-            && self.row <= bottom_right.row
+        self.column.is_between(a, b) && self.row.is_between(a, b)
     }
 
     pub fn shift_down(&self, rows: Index) -> Self {
@@ -87,10 +78,6 @@ impl Address {
             row: y.into(),
             ..*self
         }
-    }
-
-    pub(crate) fn origin_distance(&self) -> usize {
-        self.column.x + self.row.y
     }
 }
 

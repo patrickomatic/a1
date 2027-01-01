@@ -33,6 +33,37 @@ pub struct A1 {
 }
 
 impl A1 {
+    /// Order each range from top left to bottom right, preserving the sheet.
+    pub fn normalized(&self) -> Self {
+        Self {
+            sheet_name: self.sheet_name.clone(),
+            reference: self.reference.normalized(),
+        }
+    }
+
+    /// Whether the references share a cell on the same sheet.
+    pub fn intersects(&self, other: &Self) -> bool {
+        self.sheet_name == other.sheet_name && self.reference.intersects(&other.reference)
+    }
+
+    /// Return the shared cells, or None for disjoint references or different sheets.
+    ///
+    /// ```
+    /// let a = a1::new("A1:C5").unwrap();
+    /// let b = a1::new("B3:D7").unwrap();
+    /// assert!(a.intersects(&b));
+    /// assert_eq!(a.intersection(&b).unwrap().to_string(), "B3:C5");
+    /// ```
+    pub fn intersection(&self, other: &Self) -> Option<Self> {
+        if self.sheet_name != other.sheet_name {
+            return None;
+        }
+        Some(Self {
+            reference: self.reference.intersection(&other.reference)?,
+            sheet_name: self.sheet_name.clone(),
+        })
+    }
+
     /// Inclusive column count, or None for whole rows, disjoint parts or overflow.
     pub fn width(&self) -> Option<usize> {
         self.reference.width()

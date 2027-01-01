@@ -38,7 +38,7 @@ impl FromStr for RangeOrCell {
         if count > 1 {
             let mut ranges = vec![];
             for range_str in range_strs {
-                ranges.push(parse_str(range_str)?);
+                ranges.push(parse_str(range_str.trim())?);
             }
 
             Ok(RangeOrCell::NonContiguous(ranges))

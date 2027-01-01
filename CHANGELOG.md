@@ -1,3 +1,16 @@
+# v1.1.0
+
+## Features
+
+* Add `width`, `height`, and `cell_count` to `A1` and `RangeOrCell`.
+* Add `normalized`, `intersects`, and `intersection` with examples in the crate documentation.
+
+## Bugfixes
+
+* Handle Unicode sheet names, escape apostrophes, and parse formatted comma-separated references.
+* Reject malformed and overflowing columns and format large column indices exactly.
+* Fix containment for non-contiguous references and ranges with reversed axes.
+
 # v1.0.3
 
 ## Changes

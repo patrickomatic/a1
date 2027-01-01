@@ -6,6 +6,7 @@ use crate::{Address, Column, Index, Row, A1};
 
 mod display;
 mod from_str;
+mod geometry;
 mod into;
 mod into_iterator;
 pub mod iterator;

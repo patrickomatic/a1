@@ -57,10 +57,76 @@
 //! assert_eq!(&a1::range((0, 0), (4, 4)).to_string(), "A1:E5");
 //! ```
 //!
-//! ## Contains
+//! ## Dimensions and cell counts
 //!
-//! Given all the various combinations or cells, ranges, row ranges, column ranges and
-//! non-contiguous ranges you can calculate if one reference contains another.
+//! Both [`A1`] and [`RangeOrCell`] can measure a range without visiting each cell.
+//! [`A1::width`] and [`A1::height`] include both endpoints, in either order.
+//! A whole-column reference has no fixed height, and a whole-row reference has
+//! no fixed width. An unbounded dimension or a result that exceeds `usize` gives `None`.
+//!
+//! ```
+//! let grid = a1::new("C5:A1").unwrap();
+//! assert_eq!(grid.width(), Some(3));
+//! assert_eq!(grid.height(), Some(5));
+//! assert_eq!(grid.cell_count(), Some(15));
+//!
+//! let columns = a1::new("B:D").unwrap();
+//! assert_eq!(columns.width(), Some(3));
+//! assert_eq!(columns.height(), None);
+//! assert_eq!(columns.cell_count(), None);
+//! ```
+//!
+//! A comma-separated selection has no single width or height. [`A1::cell_count`]
+//! adds the counts of its parts, counting repeated cells each time they appear.
+//! If any part is unbounded, the total is `None`.
+//!
+//! ```
+//! let selection = a1::new("A1:B2, B2").unwrap();
+//! assert_eq!(selection.width(), None);
+//! assert_eq!(selection.height(), None);
+//! assert_eq!(selection.cell_count(), Some(5)); // B2 appears twice.
+//! ```
+//!
+//! ## Normalizing ranges
+//!
+//! [`A1::normalized`] returns a new reference ordered from top left to bottom
+//! right. It orders rows and columns independently, keeping each `$` with its
+//! coordinate and preserving the order of comma-separated parts.
+//!
+//! ```
+//! let selection = a1::new("Sales!$C1:A$3, F:D").unwrap();
+//! assert_eq!(selection.normalized().to_string(), "Sales!A1:$C$3, D:F");
+//! ```
+//!
+//! ## Overlap and intersection
+//!
+//! Use [`A1::intersects`] to check whether two references share any cells, or
+//! [`A1::intersection`] to get the shared cells. Sheet names must match exactly:
+//! a reference without a sheet name only matches another without a sheet name.
+//!
+//! ```
+//! let grid = a1::new("A1:C5").unwrap();
+//! let other = a1::new("B3:D7").unwrap();
+//! assert!(grid.intersects(&other));
+//! assert_eq!(grid.intersection(&other).unwrap().to_string(), "B3:C5");
+//! assert_eq!(grid.intersection(&a1::new("D:D").unwrap()), None);
+//! assert!(!grid.intersects(&a1::new("Sales!A1").unwrap()));
+//! ```
+//!
+//! Whole rows and columns can intersect in a finite rectangle. For multiple
+//! parts, each overlapping pair contributes a result, without deduplication.
+//! A single shared cell is formatted as a cell rather than a range.
+//!
+//! ```
+//! let columns = a1::new("B:C, E:E").unwrap();
+//! let rows = a1::new("2:4").unwrap();
+//! assert_eq!(columns.intersection(&rows).unwrap().to_string(), "B2:C4, E2:E4");
+//! ```
+//!
+//! ## Containment
+//!
+//! Use [`A1::contains`] when the entire second reference must fit inside the first.
+//! For a comma-separated target, each part must fit within one part of the first reference.
 //!
 //! ```
 //! # use a1::*;
