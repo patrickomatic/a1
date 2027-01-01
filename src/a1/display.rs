@@ -2,12 +2,12 @@ use crate::A1;
 use std::fmt;
 
 fn escape_quotes(sheet_name: &str) -> String {
-    sheet_name.replace('\'', "\\'")
+    sheet_name.replace('\'', "''")
 }
 
 fn needs_quotes(sheet_name: &str) -> bool {
     for c in sheet_name.chars() {
-        if c.is_whitespace() || c == '\'' {
+        if c.is_whitespace() || c == '\'' || c == '!' {
             return true;
         }
     }

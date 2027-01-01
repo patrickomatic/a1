@@ -11,12 +11,11 @@ impl fmt::Display for Column {
         loop {
             row_part = format!("{}{}", ALPHA[c % 26], row_part);
 
-            let next_c = ((c as f64 / 26.0).floor() as isize) - 1;
-            if next_c < 0 {
+            let Some(next_c) = (c / 26).checked_sub(1) else {
                 break;
-            }
+            };
 
-            c = next_c as usize;
+            c = next_c;
         }
 
         let abs_char = if self.absolute { "$" } else { "" };

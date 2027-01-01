@@ -7,7 +7,7 @@ impl str::FromStr for Address {
     fn from_str(a1: &str) -> Result<Self> {
         let mut split_at = 0;
 
-        for (i, c) in a1.chars().enumerate() {
+        for (i, c) in a1.char_indices() {
             if (c == '$' && i > 0) || c.is_ascii_digit() {
                 split_at = i;
                 break;

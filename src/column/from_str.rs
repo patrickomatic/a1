@@ -13,11 +13,19 @@ impl FromStr for Column {
             s
         };
 
-        let mut x = 0;
+        if ys.is_empty() {
+            return Err(Error::parse_error(s, "Expected a column letter"));
+        }
+
+        // The one-based value may be one greater than usize::MAX.
+        let mut x = 0u128;
         for ch in ys.chars() {
             let uch = ch.to_ascii_uppercase();
             if let Some(ch_index) = ALPHA.iter().position(|&c| c == uch) {
-                x = x * 26 + ch_index + 1;
+                x = x * 26 + ch_index as u128 + 1;
+                if x - 1 > usize::MAX as u128 {
+                    return Err(Error::parse_error(s, "Column index too large"));
+                }
             } else {
                 return Err(Error::parse_error(
                     ch,
@@ -26,7 +34,10 @@ impl FromStr for Column {
             }
         }
 
-        Ok(Self { absolute, x: x - 1 })
+        Ok(Self {
+            absolute,
+            x: (x - 1) as usize,
+        })
     }
 }
 

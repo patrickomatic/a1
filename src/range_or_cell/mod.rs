@@ -94,112 +94,26 @@ impl RangeOrCell {
         }
     }
 
-    /// This function has a lot going on because we need to handle every combination of every
-    /// `RangeOrCell` containing every other combination of a `RangeOrCell`.  The rules are
-    /// nuanced but I think intuitive if you think through how it would look on a grid.
+    /// Each part of a non-contiguous target must fit in some part of this reference.
     pub fn contains(&self, other: &Self) -> bool {
-        match self {
-            Self::Cell(a) => {
-                match other {
-                    // a cell can only contain itself, nothing larger (i.e. a range)
-                    Self::Cell(other_a) => a == other_a,
-
-                    // they're asking if `self` (a `Cell(Address)`) "contains" a list of ranges...
-                    // the only way that would happen is if it was a list of the same point.  but
-                    // for thoroughness we'll try:
-                    Self::NonContiguous(o) => o.iter().all(|oa| oa.contains(self)),
-
-                    // anything else is larger than a cell and wouldn't be able to be contained by
-                    // it
-                    _ => false,
-                }
+        use RangeOrCell::*;
+        match (self, other) {
+            (_, NonContiguous(parts)) => parts.iter().all(|part| self.contains(part)),
+            (NonContiguous(parts), _) => parts.iter().any(|part| part.contains(other)),
+            (Cell(a), Cell(b)) => a == b,
+            (ColumnRange { from, to }, Cell(a)) => a.column.is_between(from, to),
+            (RowRange { from, to }, Cell(a)) => a.row.is_between(from, to),
+            (Range { from, to }, Cell(a)) => a.is_between(from, to),
+            (ColumnRange { from, to }, ColumnRange { from: a, to: b }) => {
+                a.is_between(from, to) && b.is_between(from, to)
             }
-
-            Self::ColumnRange { from, to } => {
-                match other {
-                    // it needs to be completely contained by the `self`s column range
-                    Self::ColumnRange {
-                        from: other_from,
-                        to: other_to,
-                    } => other_from.is_between(from, to) && other_to.is_between(from, to),
-
-                    // the cell just needs to be between the two columns
-                    Self::Cell(a) => {
-                        let a_col: &Column = a.as_ref();
-                        a_col.is_between(from, to)
-                    }
-
-                    // our column range has to contain all of `other`s points
-                    Self::NonContiguous(r) => r.iter().all(|oa| oa.contains(self)),
-
-                    Self::Range {
-                        from: other_from,
-                        to: other_to,
-                    } => {
-                        let other_from_col: &Column = other_from.as_ref();
-                        let other_to_col: &Column = other_to.as_ref();
-
-                        other_from_col.is_between(from, to) && other_to_col.is_between(from, to)
-                    }
-
-                    // a row range can never be contained inside a column range
-                    Self::RowRange { .. } => false,
-                }
+            (RowRange { from, to }, RowRange { from: a, to: b }) => {
+                a.is_between(from, to) && b.is_between(from, to)
             }
-
-            // we just need to know if any of the ranges in our NonContiguous contain it
-            Self::NonContiguous(range_or_cells) => range_or_cells.iter().any(|r| r.contains(other)),
-
-            Self::RowRange { from, to } => {
-                match other {
-                    // a column range would never be able to be contained in a row range
-                    Self::ColumnRange { .. } => false,
-
-                    // the cell just needs to be between the two rows
-                    Self::Cell(a) => {
-                        let a_row: &Row = a.as_ref();
-                        a_row.is_between(from, to)
-                    }
-
-                    Self::RowRange {
-                        from: other_from,
-                        to: other_to,
-                    } => other_from.is_between(from, to) && other_to.is_between(from, to),
-
-                    // our row range has to contain all of `other`s points
-                    Self::NonContiguous(r) => r.iter().all(|oa| oa.contains(self)),
-
-                    Self::Range {
-                        from: other_from,
-                        to: other_to,
-                    } => {
-                        let other_from_row: &Row = other_from.as_ref();
-                        let other_to_row: &Row = other_to.as_ref();
-
-                        other_from_row.is_between(from, to) && other_to_row.is_between(from, to)
-                    }
-                }
+            (ColumnRange { .. } | RowRange { .. } | Range { .. }, Range { from, to }) => {
+                self.contains(&Cell(*from)) && self.contains(&Cell(*to))
             }
-
-            Self::Range { from, to } => {
-                match other {
-                    // a bounded range (`Range`) can't contain an unbounded range
-                    Self::ColumnRange { .. } => false,
-
-                    Self::Cell(a) => a.is_between(from, to),
-
-                    // a bounded range (`Range`) can't contain an unbounded range
-                    Self::RowRange { .. } => false,
-
-                    // our row range has to contain all of `other`s points
-                    Self::NonContiguous(r) => r.iter().all(|oa| oa.contains(self)),
-
-                    Self::Range {
-                        from: other_from,
-                        to: other_to,
-                    } => other_from.is_between(from, to) && other_to.is_between(from, to),
-                }
-            }
+            _ => false,
         }
     }
 

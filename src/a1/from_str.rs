@@ -7,7 +7,7 @@ fn parse_quoted_sheet_name(a1: &str) -> Result<(Option<String>, &str)> {
     let mut last_was_quote = false;
     let mut consumed = 0;
 
-    for (i, c) in a1.chars().enumerate() {
+    for (i, c) in a1.char_indices() {
         if c == '\'' {
             // two quotes in a row means it's a quoted quote
             if last_was_quote {
